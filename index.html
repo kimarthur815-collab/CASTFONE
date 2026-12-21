@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CASTFONE</title>
+<link rel="stylesheet" href="css/game.css?v=0.001">
+<script src="vendor/peerjs.min.js?v=0.001"></script>
+<script type="importmap">{"imports": {
+  "three": "./vendor/three.module.min.js?v=0.001",
+  "./js/main.js": "./js/main.js?v=0.001", "./js/net.js": "./js/net.js?v=0.001", "./js/world.js": "./js/world.js?v=0.001",
+  "./js/game.js": "./js/game.js?v=0.001", "./js/fish.js": "./js/fish.js?v=0.001", "./js/scene.js": "./js/scene.js?v=0.001",
+  "./js/models.js": "./js/models.js?v=0.001", "./js/version.js": "./js/version.js?v=0.001", "./vendor/qrcode.js": "./vendor/qrcode.js?v=0.001"
+}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="tl"><b>CASTFONE</b> <span id="ver"></span><br><span id="seed"></span></div>
+  <div id="info"></div>
+  <div id="power"></div>
+  <div id="msg"></div>
+  <div id="help"></div>
+  <div id="mark" hidden>▼</div>
+  <div id="gauge" hidden><div class="lbl">줄</div><div class="bar"><div id="gaugeFill"></div><i></i></div><div id="fishDist"></div></div>
+  <canvas id="map" width="160" height="160"></canvas>
+  <div id="keys">도감: 폰의 도감 버튼 또는 B</div>
+</div>
+
+<section id="book" hidden>
+  <div class="card"><h2>물고기 도감 <small id="bookCount"></small></h2><ul id="bookList"></ul><p class="dim">닫기: 폰의 도감 버튼 또는 B</p></div>
+</section>
+
+<section id="connect">
+  <div class="card">
+    <h1>CASTFONE</h1>
+    <div id="qrBox">
+      <div id="qr"></div>
+      <p id="qrMsg">연결 준비 중…</p>
+      <p class="dim">폰이 낚싯대가 돼요. 폰과 컴퓨터가 같은 와이파이면 반응이 제일 빨라요.<br><a id="qrLink" target="_blank">폰 주소 열기</a></p>
+    </div>
+    <div id="zeroBox" hidden>
+      <p class="big">연결됐어요!</p>
+      <p>폰을 세로로 낚싯대 손잡이처럼 쥐고, 폰 위쪽이 이 화면을 가리키게 앞으로 눕힌 다음<br>폰에서 <b>가운데 맞추기</b>를 눌러 주세요.</p>
+    </div>
+  </div>
+</section>
+<script type="module" src="js/main.js?v=0.001"></script>
+</body>
+</html>

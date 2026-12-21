@@ -1,0 +1,19 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: #0d1b24; color: #fff; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; -webkit-user-select: none; user-select: none; }
+section { padding: 24px 20px; text-align: center; }
+section[hidden] { display: none; }
+h1 { letter-spacing: .12em; margin-top: 18vh; }
+button { display: block; width: 100%; margin: 14px 0; padding: 18px; font-size: 20px; font-weight: 700; border: 0; border-radius: 14px; background: #2f8fd8; color: #fff; }
+button:disabled { opacity: .4; }
+button.ghost { background: #233846; }
+.dim { opacity: .65; font-size: 14px; line-height: 1.6; }
+#state { font-size: 28px; font-weight: 800; margin: 10px 0; }
+#state.hot { color: #ffb020; }
+#ten { position: relative; height: 22px; border: 2px solid #fff; border-radius: 8px; overflow: hidden; margin: 8px 0; }
+#tenFill { height: 100%; width: 0; background: #46a758; }
+#ten i { position: absolute; top: 0; bottom: 0; left: 83.3%; border-left: 2px dashed #fff; }
+#gaugeWrap { position: relative; width: 140px; height: 140px; margin: 10px auto; border-radius: 50%; border: 2px solid #2b4352; }
+#rodLine { position: absolute; left: 50%; bottom: 50%; width: 4px; height: 62px; margin-left: -2px; background: #cfd2d6; transform-origin: 50% 100%; border-radius: 2px; }
+#angle { position: absolute; left: 0; right: 0; bottom: 10px; font-size: 18px; }
+#flash { min-height: 24px; color: #9fe39f; font-weight: 700; }
+.how { text-align: left; padding-left: 20px; }
