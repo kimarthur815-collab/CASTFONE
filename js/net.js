@@ -27,14 +27,15 @@ export function peerOptions() {
 
 // 폰 상태 묶음: ['c', 순번, 낚싯대 세운 각도(도), 플래그, 좌우 방향(도)]
 //   세운 각도: 0 = 앞으로 수평, 90 = 똑바로 세움, 90 넘으면 어깨 뒤로 젖힘, 음수 = 물 쪽으로 숙임
-export const F_ZEROED = 1, F_SENSOR = 2;
+export const F_ZEROED = 1, F_SENSOR = 2, F_DRIVE = 4;
+// steer: 배 핸들 -1(왼쪽) ~ 1(오른쪽)
 export function packState(seq, s) {
-  const f = (s.zeroed ? F_ZEROED : 0) | (s.sensor ? F_SENSOR : 0);
-  return ['c', seq, Math.round(s.pitch * 10) / 10, f, Math.round(s.yaw * 10) / 10];
+  const f = (s.zeroed ? F_ZEROED : 0) | (s.sensor ? F_SENSOR : 0) | (s.drive ? F_DRIVE : 0);
+  return ['c', seq, Math.round(s.pitch * 10) / 10, f, Math.round(s.yaw * 10) / 10, Math.round((s.steer || 0) * 100) / 100];
 }
 export function unpackState(d) {
   const f = d[3] | 0;
-  return { seq: d[1], pitch: +d[2] || 0, yaw: +d[4] || 0, zeroed: !!(f & F_ZEROED), sensor: !!(f & F_SENSOR) };
+  return { seq: d[1], pitch: +d[2] || 0, yaw: +d[4] || 0, zeroed: !!(f & F_ZEROED), sensor: !!(f & F_SENSOR), drive: !!(f & F_DRIVE), steer: +d[5] || 0 };
 }
 
 // 폰 → 화면 단발 이벤트 (복귀 버튼 등): 빠른 채널이라 혹시 빠질까 봐 3번 보내고, 화면은 id로 한 번만 처리

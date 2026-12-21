@@ -33,10 +33,17 @@ export function fbm(seed, x, y, oct = 4) {
   return s / norm;
 }
 
-// 파도 (보트·찌·물 화면이 같이 씀)
+// 파도 (보트·찌·물 화면이 같이 씀): 방향(도, x-z 평면)·파장(m)·높이(m)·위상. 마루가 뾰족하고 골이 넓은 모양
+// ocean.js 셰이더가 이 표로 똑같은 식을 만들어 씀 → 찌·배가 화면 속 물 높이에 정확히 뜸
+export const WAVES = [
+  [-62, 64, 0.3, 0], [-38, 39, 0.19, 1.7], [-88, 24, 0.12, 4.1],
+  [-18, 15, 0.07, 2.3], [-104, 9.5, 0.045, 5.2], [-55, 5.8, 0.026, 0.9],
+];
+const WV = WAVES.map(([deg, wl, amp, ph]) => { const a = (deg * Math.PI) / 180, k = (2 * Math.PI) / wl; return [Math.cos(a) * k, Math.sin(a) * k, Math.sqrt(9.81 * k), amp, ph]; });
 export function wave(x, z, t) {
-  return 0.35 * Math.sin(x * 0.045 + t * 0.9) + 0.25 * Math.sin(z * 0.06 - t * 1.1 + 1.3)
-    + 0.12 * Math.sin((x + z) * 0.13 + t * 1.7) + 0.06 * Math.sin((x - z) * 0.31 - t * 2.3);
+  let h = 0;
+  for (const [kx, kz, w, amp, ph] of WV) h += amp * (Math.exp(Math.sin(kx * x + kz * z - w * t + ph) - 1) - 0.466) * 2;
+  return h;
 }
 
 export const WORLD = {
@@ -81,7 +88,11 @@ export function height(w, x, z) {
   let h = -w.deepBase * (0.55 + 0.9 * fbm(w.nSeed, x / 700, z / 700, 3));
   for (const s of w.islands) {
     const n = fbm(s.n, x / 90, z / 90, 3), b = bump(x - s.x, z - s.z, s.r * (1.9 + 0.6 * n));
-    if (b > 0) h = Math.max(h, -w.deepBase * (1 - b) * 0.9 + b * s.h * (0.6 + 0.8 * n) - 4 * (1 - b));
+    if (b > 0) {
+      const rough = (fbm(s.n + 7, x / 32, z / 32, 4) - 0.5) * s.h * 0.55 * b; // 능선·골짜기
+      h = Math.max(h, -w.deepBase * (1 - b) * 0.9 + b * s.h * (0.6 + 0.8 * n) - 4 * (1 - b) + rough);
+      if (b > 0.3) h = Math.max(h, -2.5 - 40 * Math.max(0, (0.55 - b) / 0.2) ** 2 + (n - 0.5) * 1.5); // 섬 둘레 얕은 옥빛 바다
+    }
   }
   for (const s of w.reefs) {
     const n = fbm(s.n, x / 25, z / 25, 3), b = bump(x - s.x, z - s.z, s.r * (1.4 + 0.8 * n));

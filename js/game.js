@@ -13,6 +13,16 @@ export const GAME = {
   msgTime: 2.4, // 끊김·놓침 같은 알림을 띄우는 시간
 };
 
+// 배 몰기 (폰의 '배 몰기' 버튼을 누르는 동안)
+export const BOAT = {
+  speed: 9, // 최고 속도 (m/s)
+  accel: 0.35, coast: 0.45, // 빨라지는·서서히 멈추는 정도
+  turn: 28, // 핸들 끝까지 돌렸을 때 도는 빠르기 (도/초)
+  shallow: -1.5, look: 9, // 앞 9m가 이보다 얕으면 멈춤
+  bound: 1400, // 바다 끝 (시작점에서 ±m)
+  reelSpeed: 25, // 배를 몰려고 줄을 감을 때 (m/s)
+};
+
 export class Game {
   constructor(world, r, tip) {
     this.w = world; this.r = r;
@@ -21,14 +31,17 @@ export class Game {
     this.bob = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, sink: 0 };
     this.fight = null; this.catch = null; this.msg = ''; this.events = [];
     this.biteT = 0; this.nibbles = []; this.pitch = 30; this.yaw = 0;
+    this.boat = { x: 0, z: 0, head: 0, v: 0 }; // head: 배가 보는 방향 (도, 0 = 처음 앞(-z), 오른쪽 +)
+    this.drive = { on: false, steer: 0 }; this.stopMsgT = 0;
   }
+  setDrive(on, steer = 0) { this.drive.on = !!on; this.drive.steer = Math.max(-1, Math.min(1, steer)); }
   emit(type, data = {}) { this.events.push({ type, ...data }); }
   set(st, msg = '') { this.state = st; this.stT = 0; this.msg = msg; this.emit('state', { state: st, msg }); }
-  dist() { return Math.hypot(this.bob.x, this.bob.z); }
+  dist() { return Math.hypot(this.bob.x - this.boat.x, this.bob.z - this.boat.z); }
 
   cast(c) {
-    if (this.state !== 'ready') return false;
-    const v = GAME.vMin + (GAME.vMax - GAME.vMin) * c.power, a = (c.angle * Math.PI) / 180, yw = (c.yaw * Math.PI) / 180;
+    if (this.state !== 'ready' || this.drive.on || this.boat.v > 1) return false;
+    const v = GAME.vMin + (GAME.vMax - GAME.vMin) * c.power, a = (c.angle * Math.PI) / 180, yw = ((c.yaw + this.boat.head) * Math.PI) / 180;
     const [x, y, z] = this.tip;
     Object.assign(this.bob, { x, y, z, vx: Math.sin(yw) * Math.cos(a) * v, vy: Math.sin(a) * v, vz: -Math.cos(yw) * Math.cos(a) * v, sink: 0 });
     this.castInfo = c;
@@ -55,6 +68,8 @@ export class Game {
   step(dt, pitch, yaw) {
     this.t += dt; this.stT += dt; this.pitch = pitch; this.yaw = yaw;
     const b = this.bob;
+    this.stepBoat(dt);
+    if (this.drive.on && (this.state === 'wait' || this.state === 'bite')) this.set('reel', '배를 움직이려고 줄을 감아요');
     if (this.state === 'ready') {
       const [x, y, z] = this.tip; Object.assign(b, { x, y, z });
     } else if (this.state === 'fly') {
@@ -83,11 +98,13 @@ export class Game {
     } else if (this.state === 'fight') {
       const f = this.fight;
       f.step(dt, pitch);
-      // 찌(=물고기) 자리: 보트 쪽으로 오거나 멀어짐 + 좌우로 조금씩
-      const d0 = this.dist() || 1, wob = Math.sin(this.t * 0.7) * 0.25 * (f.mode === 'run' ? 1 : 0.3) * dt;
-      const nx = b.x / d0, nz = b.z / d0, ang = Math.atan2(nx, nz) + wob;
-      b.x = Math.sin(ang) * f.d; b.z = Math.cos(ang) * f.d;
-      b.y = wave(b.x, b.z, this.t) - 0.4;
+      for (const e of f.take()) this.emit('move', { move: e.type, species: f.fish.sp.id, str: f.fish.str });
+      // 찌(=물고기) 자리: 보트 쪽으로 오거나 멀어짐 + 좌우로 조금씩 (차고 나갈 때 크게)
+      const B = this.boat, d0 = this.dist() || 1, sway = f.mode === 'run' ? 1 : f.mode === 'shake' ? 0.6 : 0.3;
+      const wob = Math.sin(this.t * 0.7) * 0.25 * sway * dt;
+      const ang = Math.atan2((b.x - B.x) / d0, (b.z - B.z) / d0) + wob;
+      b.x = B.x + Math.sin(ang) * f.d; b.z = B.z + Math.cos(ang) * f.d;
+      b.y = wave(b.x, b.z, this.t) - Math.min(f.deep, 0.4);
       if (f.result === 'landed') {
         this.catch = { id: f.fish.sp.id, name: f.fish.sp.name, len: f.fish.len };
         this.set('landed', `${f.fish.sp.name} ${f.fish.len}cm!`); this.emit('caught', this.catch);
@@ -96,8 +113,8 @@ export class Game {
         this.set('lost', why); this.emit('lost', { why: f.result });
       }
     } else if (this.state === 'reel') { // 땅에 떨어진 찌를 자동으로 감아 옴
-      const d = this.dist(), nd = Math.max(0, d - 25 * dt), s = d ? nd / d : 0;
-      b.x *= s; b.z *= s; b.y = Math.max(b.y, 1);
+      const d = this.dist(), nd = Math.max(0, d - BOAT.reelSpeed * dt), s = d ? nd / d : 0, B = this.boat;
+      b.x = B.x + (b.x - B.x) * s; b.z = B.z + (b.z - B.z) * s; b.y = Math.max(b.y, wave(b.x, b.z, this.t));
       if (nd < 2) this.set('ready');
     } else if (this.state === 'landed' || this.state === 'lost') {
       if (this.stT > GAME.msgTime) { this.fight = null; this.set('ready'); }
@@ -105,9 +122,28 @@ export class Game {
   }
   retrieve(dt, pitch) {
     const b = this.bob, d = this.dist(), sp = GAME.retrieveSpeed * Math.min(1, (pitch - GAME.retrievePitch) / 25 + 0.3);
-    const nd = d - sp * dt, s = d ? Math.max(0, nd) / d : 0;
-    b.x *= s; b.z *= s;
+    const nd = d - sp * dt, s = d ? Math.max(0, nd) / d : 0, B = this.boat;
+    b.x = B.x + (b.x - B.x) * s; b.z = B.z + (b.z - B.z) * s;
     if (nd < FIGHT.land) this.set('ready');
+  }
+  // 배: 버튼을 누르는 동안 앞으로, 폰을 핸들처럼 기울여 방향. 얕은 곳·바다 끝에서 멈춤
+  stepBoat(dt) {
+    const B = this.boat, D = this.drive, go = D.on && this.state === 'ready';
+    const target = go ? BOAT.speed : 0;
+    B.v += (target - B.v) * Math.min(1, dt * (go ? BOAT.accel : BOAT.coast));
+    if (B.v < 0.01 && !go) { B.v = 0; return; }
+    B.head += D.steer * BOAT.turn * Math.min(1, B.v / 3) * dt * (D.on ? 1 : 0);
+    const h = (B.head * Math.PI) / 180, fx = Math.sin(h), fz = -Math.cos(h);
+    const nx = B.x + fx * B.v * dt, nz = B.z + fz * B.v * dt;
+    const ahead = height(this.w, nx + fx * BOAT.look, nz + fz * BOAT.look);
+    const out = Math.max(Math.abs(nx), Math.abs(nz)) > BOAT.bound;
+    this.stopMsgT -= dt;
+    if (ahead > BOAT.shallow || out) {
+      B.v = 0;
+      if (this.stopMsgT <= 0) { this.stopMsgT = 3; this.msg = out ? '더 멀리는 못 가요' : '얕아서 더 못 가요'; this.emit('state', { state: this.state, msg: this.msg }); this.emit('bump'); }
+      return;
+    }
+    B.x = nx; B.z = nz;
   }
   take() { const e = this.events; this.events = []; return e; }
 }

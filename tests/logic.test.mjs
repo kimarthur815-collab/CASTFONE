@@ -118,12 +118,45 @@ function fightWith(policy, sp, seed = 1) {
   assert.equal(g2.state, 'ready', '감아서 거둠');
   ok('한 판 흐름');
 }
+// 7. 배 몰기: 앞으로 가고, 핸들대로 돌고, 얕은 곳에서 멈추고, 줄이 나가 있으면 먼저 감음
+{
+  const w = makeWorld(3), g = new Game(w, rng(3));
+  g.setDrive(true, 0);
+  for (let i = 0; i < 600; i++) g.step(1 / 60, 40, 0);
+  assert.ok(g.boat.z < -30 && Math.abs(g.boat.x) < 1, `앞으로 감 ${g.boat.z.toFixed(1)}`);
+  g.setDrive(true, 1); const h0 = g.boat.head;
+  for (let i = 0; i < 180; i++) g.step(1 / 60, 40, 0);
+  assert.ok(g.boat.head - h0 > 40, `오른쪽으로 돎 ${(g.boat.head - h0).toFixed(0)}°`);
+  assert.equal(g.cast({ power: 0.5, angle: 40, yaw: 0 }), false, '달리는 중엔 못 던짐');
+  g.setDrive(false); for (let i = 0; i < 1200; i++) g.step(1 / 60, 40, 0);
+  assert.ok(g.boat.v < 0.05, '버튼을 떼면 서서히 멈춤');
+  // 던져서 기다리는 중에 배 몰기 → 줄을 감고 나서 움직임
+  assert.ok(g.cast({ power: 0.5, angle: 40, yaw: 0 }));
+  for (let i = 0; i < 600 && g.state !== 'wait'; i++) g.step(1 / 60, 40, 0);
+  const d0 = g.dist(); assert.ok(d0 > 10);
+  g.setDrive(true, 0); g.step(1 / 60, 40, 0); assert.equal(g.state, 'reel');
+  for (let i = 0; i < 300 && g.state !== 'ready'; i++) g.step(1 / 60, 40, 0);
+  assert.equal(g.state, 'ready', '감고 나면 던질 준비');
+  // 섬 쪽으로 곧장 몰면 얕은 곳에서 멈춤 (땅에 안 올라감)
+  const isl = w.islands[0], g2 = new Game(w, rng(4));
+  g2.boat.head = Math.atan2(isl.x, -isl.z) * 180 / Math.PI; g2.setDrive(true, 0);
+  let bumped = false;
+  for (let i = 0; i < 60 * 400; i++) { g2.step(1 / 60, 40, 0); for (const e of g2.take()) if (e.type === 'bump') bumped = true; if (bumped) break; }
+  assert.ok(bumped, '얕은 곳에서 멈춤');
+  assert.ok(height(w, g2.boat.x, g2.boat.z) < -1.5, `멈춘 자리 깊이 ${height(w, g2.boat.x, g2.boat.z).toFixed(1)}`);
+  // 배가 움직인 뒤에도 던진 거리는 배에서 잼
+  const g3 = new Game(w, rng(5)); g3.boat = { x: 300, z: -200, head: 90, v: 0 }; g3.tip = [300.5, 2.6, -201];
+  g3.cast({ power: 0.5, angle: 40, yaw: 0 });
+  let sd = 0; for (let i = 0; i < 600 && g3.state === 'fly'; i++) g3.step(1 / 60, 40, 0); for (const e of g3.take()) if (e.type === 'splash') sd = e.dist;
+  if (g3.state === 'wait') { assert.ok(sd > 20 && sd < 50, `배에서 ${sd.toFixed(1)}m`); assert.ok(g3.bob.x > 310, '배가 보는 쪽(동쪽)으로 날아감'); }
+  console.log('ok 배 몰기');
+}
 console.log(`\n${n}개 다 통과`);
 
 // 6. 폰 → 화면 묶음
 {
   const { packState, unpackState } = await import('../js/net.js');
-  const u = unpackState(packState(7, { pitch: 47.26, yaw: -12.34, zeroed: true, sensor: true }));
-  assert.deepEqual(u, { seq: 7, pitch: 47.3, yaw: -12.3, zeroed: true, sensor: true });
+  const u = unpackState(packState(7, { pitch: 47.26, yaw: -12.34, zeroed: true, sensor: true, drive: true, steer: -0.456 }));
+  assert.deepEqual(u, { seq: 7, pitch: 47.3, yaw: -12.3, zeroed: true, sensor: true, drive: true, steer: -0.46 });
   console.log('ok 폰 상태 묶음');
 }

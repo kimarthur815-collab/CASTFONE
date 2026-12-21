@@ -4,11 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>CASTFONE 낚싯대</title>
-<link rel="stylesheet" href="css/phone.css?v=0.002">
-<script src="vendor/peerjs.min.js?v=0.002"></script>
-<script type="importmap">{"imports": {
-  "./js/phone.js": "./js/phone.js?v=0.002", "./js/net.js": "./js/net.js?v=0.002", "./js/rod.js": "./js/rod.js?v=0.002", "./js/version.js": "./js/version.js?v=0.002"
-}}</script>
+<link rel="stylesheet" href="css/phone.css?v=0.003">
+<script src="vendor/peerjs.min.js?v=0.003"></script>
+<script type="importmap">{"imports": {"./js/phone.js": "./js/phone.js?v=0.003", "./js/net.js": "./js/net.js?v=0.003", "./js/rod.js": "./js/rod.js?v=0.003", "./js/version.js": "./js/version.js?v=0.003"}}</script>
 </head>
 <body>
 <section id="start">
@@ -25,6 +23,8 @@
   <div id="ten" hidden><div id="tenFill"></div><i></i></div>
   <div id="gaugeWrap"><div id="rodLine"></div><span id="angle">-</span></div>
   <p id="flash"></p>
+  <div id="wheelWrap" hidden><div id="wheel"><i></i></div><p class="dim">폰을 핸들처럼 좌우로 기울여요</p></div>
+  <button id="drive">배 몰기 <small>누르고 있기</small></button>
   <button id="zero">가운데 맞추기</button>
   <p id="zeroHint" class="dim">폰을 세로로 쥐고 폰 위쪽이 컴퓨터 화면을 가리키게 앞으로 눕힌 다음 누르세요</p>
   <ol class="how dim">
@@ -32,10 +32,11 @@
     <li>찌가 쑥 들어가면 폰을 위로 확 채요</li>
     <li>낚싯대를 세우면 물고기가 끌려와요. 줄 게이지가 빨가면 내려 주세요</li>
     <li>물고기 없이 거두려면 낚싯대를 높이 세워 두세요</li>
+    <li>배 몰기를 누르고 있으면 배가 앞으로 가요. 폰을 좌우로 기울이면 방향이 바뀌어요</li>
   </ol>
   <button id="bookBtn" class="ghost">도감</button>
   <p class="dim">휘두를 때 폰을 꼭 쥐세요. 손목 끈이 있으면 거는 게 좋아요</p>
 </section>
-<script type="module" src="js/phone.js?v=0.002"></script>
+<script type="module" src="js/phone.js?v=0.003"></script>
 </body>
 </html>

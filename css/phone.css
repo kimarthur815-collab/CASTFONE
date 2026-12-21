@@ -17,3 +17,9 @@ button.ghost { background: #233846; }
 #angle { position: absolute; left: 0; right: 0; bottom: 10px; font-size: 18px; }
 #flash { min-height: 24px; color: #9fe39f; font-weight: 700; }
 .how { text-align: left; padding-left: 20px; }
+#drive { background: #1f7a52; touch-action: none; -webkit-touch-callout: none; padding: 26px; }
+#drive small { display: block; font-size: 13px; font-weight: 500; opacity: .75; }
+#drive.on { background: #2fbf7d; transform: scale(.98); }
+#wheelWrap[hidden] { display: none; }
+#wheel { position: relative; width: 110px; height: 110px; margin: 6px auto; border: 8px solid #cfd2d6; border-radius: 50%; }
+#wheel i { position: absolute; left: 50%; top: 0; bottom: 50%; width: 6px; margin-left: -3px; background: #cfd2d6; }
