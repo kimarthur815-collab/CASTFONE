@@ -16,8 +16,6 @@ let seed = +q.get('seed') || newSeed(), world = makeWorld(seed);
 for (let i = 0; i < 30 && !q.get('seed') && !worldOk(world); i++) world = makeWorld(seed = newSeed());
 $('seed').textContent = `바다 #${seed}`;
 const game = new Game(world, rng(seed * 31 + 7));
-const view = await createScene($('c'), world);
-drawMap();
 
 // ---------- 도감 ----------
 const BOOK_KEY = 'castfone-book';
@@ -66,8 +64,10 @@ function showOverlay() {
   $('qrBox').hidden = phoneOn;
   $('zeroBox').hidden = !phoneOn || zeroed;
 }
-openRoom();
+openRoom(); // (v0.002) 3D보다 먼저 — 3D가 늦거나 안 돼도 QR은 뜨게
 const vib = (p) => net.send(0, { t: 'vib', p });
+let view = null;
+try { view = await createScene($('c'), world); } catch (e) { $('qrMsg').textContent = `3D 화면을 못 띄웠어요 (${e.message || e})`; console.error(e); }
 
 // ---------- 한 판 ----------
 let last = performance.now(), sendT = 0, t = 0, msgT = 0;
@@ -146,4 +146,5 @@ function drawMapDots() {
   if (game.state !== 'ready') { const p = toMap(game.bob.x, game.bob.z); g.fillStyle = '#ff5a1f'; g.beginPath(); g.arc(p[0], p[1], 2.5, 0, 7); g.fill(); }
 }
 
-requestAnimationFrame(frame);
+drawMap(); // (v0.002) 지도 그리기는 지도 변수들이 생긴 뒤에 — 전에는 여기서 멈춰서 QR이 안 떴음
+if (view) requestAnimationFrame(frame);
