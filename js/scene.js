@@ -7,7 +7,7 @@ import { RenderPass } from '../vendor/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from '../vendor/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from '../vendor/addons/postprocessing/OutputPass.js';
 import { height, wave, rng, fbm } from './world.js';
-import { makeBoat, makeRod, makeFish } from './models.js';
+import { makeBoat, makeRod, makeFish, preloadFish } from './models.js';
 import { makeSky, sunDir, HORIZON } from './sky.js';
 import { makeOcean } from './ocean.js';
 import { makeSpray } from './spray.js';
@@ -48,6 +48,7 @@ export async function createScene(canvas, world) {
   // ---------- 섬·바다 밑 (한 장의 땅) ----------
   scene.add(new THREE.Mesh(terrainGeometry(world), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })));
   addPalms(scene, world);
+  preloadFish();
 
   // ---------- 물고기 많은 곳: 새 떼 ----------
   const birds = [];
@@ -62,12 +63,13 @@ export async function createScene(canvas, world) {
   // ---------- 보트·낚싯대 ----------
   const boat = new THREE.Group(); scene.add(boat);
   boat.add(await makeBoat());
-  const eye = new THREE.Vector3(0.25, 2.3, 0.6); // 보트 위 눈 높이
-  const hand = new THREE.Group(); hand.position.set(0.42, 1.55, -0.05); boat.add(hand); // 낚싯대 쥔 손
+  // 뱃머리 갑판에 서서 앞을 봄 (가운데 조종석·지붕이 시야를 안 가리게)
+  const eye = new THREE.Vector3(0.2, 2.25, -1.9); // 보트 위 눈 높이
+  const hand = new THREE.Group(); hand.position.set(0.38, 1.45, -2.35); boat.add(hand); // 낚싯대 쥔 손
   const rodPivot = new THREE.Group(); hand.add(rodPivot);
-  const ROD_LEN = 2.4, GRIP = 0.38;
   const rodU = { uBend: { value: new THREE.Vector2() } };
   const rod = await makeRod(); rodPivot.add(rod);
+  const ROD_LEN = rod.userData.tip, GRIP = rod.userData.grip; // 끝 높이 · 여기까지는 안 휨 (손 기준 m)
   rod.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); bendable(o.material, rodU, ROD_LEN, GRIP); o.frustumCulled = false; } });
   const bend = new THREE.Vector2(), bendV = new THREE.Vector2(), want = new THREE.Vector2(), prevDir = new THREE.Vector3(0, 1, 0);
 
