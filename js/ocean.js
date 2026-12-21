@@ -117,7 +117,7 @@ void main() {
   vec3 col = mix(body, refl, F);
   // 해 반짝임 (넓게 깔리는 노을 길 + 날카로운 반짝임)
   float RS = max(dot(R, uSun), 0.0);
-  col += sunCol * (pow(RS, 900.0) * 60.0 + pow(RS, 120.0) * 2.2) * (0.3 + 0.7 * F * 10.0) * 0.5;
+  col += sunCol * (pow(RS, 900.0) * 22.0 + pow(RS, 120.0) * 0.8) * (0.3 + 0.7 * F * 10.0) * 0.5;
   // 거품: 물가·암초 위 얕은 곳, 높은 파도 마루, 물고기 많은 곳
   float lace = vn(xz * 0.7 + uTime * 0.3) * 0.6 + vn(xz * 2.3 - uTime * 0.2) * 0.4;
   float foam = (1.0 - smoothstep(0.3, 2.2, D)) * smoothstep(0.35, 0.7, lace + 0.25 * sin(uTime * 1.3 + D * 2.0));

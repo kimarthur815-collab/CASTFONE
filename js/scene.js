@@ -14,7 +14,7 @@ import { makeSpray } from './spray.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 export const LOOK = {
-  exposure: 0.95, bloom: [0.32, 0.55, 0.92], // 밝기 · 번짐(세기, 퍼짐, 기준 밝기)
+  exposure: 0.95, bloom: [0.12, 0.35, 1.8], // 밝기 · 번짐(세기, 퍼짐, 기준 밝기)
   rodBend: 0.42, // 줄이 팽팽할 때 낚싯대가 휘는 정도
   rodWhip: 0.036, // 휘두를 때 낚싯대 끝이 늦게 따라오는 정도
 };
@@ -64,8 +64,11 @@ export async function createScene(canvas, world) {
   const boat = new THREE.Group(); scene.add(boat);
   boat.add(await makeBoat());
   // 뱃머리 갑판에 서서 앞을 봄 (가운데 조종석·지붕이 시야를 안 가리게)
-  const eye = new THREE.Vector3(0.2, 2.25, -1.9); // 보트 위 눈 높이
-  const hand = new THREE.Group(); hand.position.set(0.38, 1.45, -2.35); boat.add(hand); // 낚싯대 쥔 손
+  // 배를 몰 때는 가운데 조종석 뒤에 서서 앞유리 너머로 봄
+  const EYE = { fish: new THREE.Vector3(0.15, 2.25, -1.85), drive: new THREE.Vector3(0.0, 2.6, 1.7) }; // 보트 위 눈 자리
+  const HAND = { fish: new THREE.Vector3(0.55, 1.35, -2.25), drive: new THREE.Vector3(0.6, 1.5, 1.95) }; // 낚싯대 쥔 손
+  const eye = EYE.fish.clone();
+  const hand = new THREE.Group(); hand.position.copy(HAND.fish); boat.add(hand);
   const rodPivot = new THREE.Group(); hand.add(rodPivot);
   const rodU = { uBend: { value: new THREE.Vector2() } };
   const rod = await makeRod(); rodPivot.add(rod);
@@ -127,7 +130,7 @@ export async function createScene(canvas, world) {
   // ---------- 매 프레임 ----------
   const tip = new THREE.Vector3(), tmp = new THREE.Vector3(), endP = new THREE.Vector3(), look = new THREE.Vector3();
   const wq = new THREE.Quaternion(), iq = new THREE.Quaternion(), wDir = new THREE.Vector3(), lag = new THREE.Vector3(), toBob = new THREE.Vector3(), side = new THREE.Vector2();
-  let camYaw = 0, wakeT = 0, lastState = '';
+  let camYaw = 0, wakeT = 0, lastState = '', drv = 0;
   function update(dt, t, game, pose) {
     T = t;
     const B = game.boat, head = (B.head * Math.PI) / 180, st = game.state, gb = game.bob;
@@ -136,6 +139,9 @@ export async function createScene(canvas, world) {
     const wx = (s, f) => wave(B.x + rx * s + fx * f, B.z + rz * s + fz * f, t); // s: 오른쪽, f: 앞 (m)
     boat.position.set(B.x, wx(0, 0) * 0.8, B.z);
     boat.rotation.set((wx(0, 3) - wx(0, -3)) * 0.05 + B.v * 0.006, -head, (wx(-1.2, 0) - wx(1.2, 0)) * 0.08 - game.drive.steer * Math.min(1, B.v / 6) * 0.06, 'YXZ');
+    // 배를 모는 중이면 조종석으로 (1초쯤 걸려 옮겨 감)
+    drv += ((game.drive.on || B.v > 1 ? 1 : 0) - drv) * Math.min(1, dt * 1.8);
+    eye.lerpVectors(EYE.fish, EYE.drive, drv); hand.position.lerpVectors(HAND.fish, HAND.drive, drv);
     // 낚싯대: 폰과 같은 각도 (배 기준)
     const pr = (pose.pitch * Math.PI) / 180, yr = (pose.yaw * Math.PI) / 180;
     rodPivot.quaternion.setFromUnitVectors(UP, tmp.set(Math.sin(yr) * Math.cos(pr), Math.sin(pr), -Math.cos(yr) * Math.cos(pr)).normalize());
@@ -194,7 +200,7 @@ export async function createScene(canvas, world) {
           fightFish.rotation.set(0, away + Math.PI / 2, (0.5 - u) * 2.2 + Math.sin(t * 25) * 0.15, 'YXZ');
           fightFish.visible = jp > 0.12;
         } else {
-          fightFish.position.set(gb.x, wave(gb.x, gb.z, t) - 0.3 - Math.min(f.deep, 4) * 0.25, gb.z);
+          fightFish.position.set(gb.x, wave(gb.x, gb.z, t) + L * 0.04 - Math.max(0, f.d - 6) * 0.06, gb.z); // 가까우면 물 위에서 몸부림
           fightFish.rotation.set(0, away - Math.PI / 2 + Math.sin(t * (f.mode === 'shake' ? 22 : 8)) * 0.35, 0, 'YXZ');
           fightFish.visible = f.d < 9;
         }
@@ -237,8 +243,10 @@ export async function createScene(canvas, world) {
     let dy = want2 - camYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     camYaw += dy * Math.min(1, dt * 2.5);
     camera.position.copy(eye).applyMatrix4(boat.matrixWorld);
-    const far = st === 'ready' ? 40 : Math.max(20, game.dist());
-    look.set(Math.sin(camYaw) * far, -far * 0.11, -Math.cos(camYaw) * far);
+    // 찌·물고기가 가까우면 그쪽을 내려다봄
+    const far = st === 'ready' || st === 'reel' ? 40 : Math.max(7, game.dist());
+    const down = st === 'ready' || st === 'reel' ? -far * 0.11 : Math.min(-far * 0.11, (gb.y - camera.position.y) * 0.85);
+    look.set(Math.sin(camYaw) * far, down, -Math.cos(camYaw) * far);
     const e = boat.matrixWorld.elements; // 배가 기울면 화면도 살짝
     camera.up.set(e[4] * 0.5, 1, e[6] * 0.5).normalize();
     camera.lookAt(look.add(camera.position));
@@ -258,7 +266,7 @@ export async function createScene(canvas, world) {
   }
   resize(); addEventListener('resize', resize);
   boat.updateMatrixWorld(true);
-  return { update, showFish, splash, nibble, hook, project, bobber };
+  return { update, showFish, splash, nibble, hook, project, bobber, get fightFish() { return fightFish; } };
 }
 
 // 섬·바다 밑 땅 모양과 색 (모래·풀·밀림·가파른 곳은 바위)

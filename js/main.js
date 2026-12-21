@@ -54,17 +54,18 @@ async function openRoom() {
 net.on('phone', () => { phoneOn = true; net.wait('qr', false); showOverlay(); });
 net.on('phone-lost', () => { phoneOn = false; zeroed = false; game.setDrive(false); net.wait('qr', true); showOverlay(); });
 net.on('input', (slot, s) => { pose = { pitch: s.pitch, yaw: s.yaw }; game.setDrive(s.drive && s.zeroed, s.steer); if (s.zeroed !== zeroed) { zeroed = s.zeroed; showOverlay(); } });
-net.on('event', (slot, ev) => {
+function onPhoneEvent(slot, ev) {
   if (ev.k === 'cast') { if (game.cast(ev)) $('power').textContent = `힘 ${Math.round(ev.power * 100)}% · ${Math.round(ev.angle)}°`; }
   else if (ev.k === 'jerk') game.jerk();
   else if (ev.k === 'book') toggleBook();
-});
+}
+net.on('event', onPhoneEvent);
 function showOverlay() {
   $('connect').hidden = phoneOn && zeroed;
   $('qrBox').hidden = phoneOn;
   $('zeroBox').hidden = !phoneOn || zeroed;
 }
-openRoom(); // (v0.002) 3D보다 먼저 — 3D가 늦거나 안 돼도 QR은 뜨게
+if (!q.has('dev')) openRoom(); // (v0.002) 3D보다 먼저 — 3D가 늦거나 안 돼도 QR은 뜨게
 const vib = (p) => net.send(0, { t: 'vib', p });
 let view = null;
 try { view = await createScene($('c'), world); } catch (e) { $('qrMsg').textContent = `3D 화면을 못 띄웠어요 (${e.message || e})`; console.error(e); }
@@ -73,7 +74,7 @@ try { view = await createScene($('c'), world); } catch (e) { $('qrMsg').textCont
 let last = performance.now(), sendT = 0, t = 0, msgT = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
-  game.step(dt, pose.pitch, pose.yaw);
+  if (!(window.CF && window.CF.paused)) game.step(dt, pose.pitch, pose.yaw); // (?dev) 장면을 찍을 때 잠깐 멈춤
   for (const e of game.take()) onEvent(e);
   view.update(dt, t, game, pose);
   hud(dt);
@@ -164,5 +165,10 @@ function drawMapDots() {
   if (game.state !== 'ready') { const q = toMap(game.bob.x, game.bob.z); g.fillStyle = '#ff5a1f'; g.beginPath(); g.arc(q[0], q[1], 2.5, 0, 7); g.fill(); }
 }
 
+// 화면 확인용 (?dev): 폰 없이 자동 시험에서 낚싯대 각도·던지기·배 몰기를 넣어 볼 수 있게. 연결 화면도 숨김
+if (q.has('dev')) {
+  window.CF = { game, view, setPose: (p) => { pose = { ...pose, ...p }; }, event: (ev) => onPhoneEvent(0, ev), drive: (on, steer) => game.setDrive(on, steer) };
+  $('connect').hidden = true;
+}
 drawMap(); // (v0.002) 지도 그리기는 지도 변수들이 생긴 뒤에 — 전에는 여기서 멈춰서 QR이 안 떴음
 if (view) requestAnimationFrame(frame);

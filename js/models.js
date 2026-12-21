@@ -6,10 +6,10 @@ import { MeshoptDecoder } from '../vendor/addons/libs/meshopt_decoder.module.js'
 
 const M = 'assets/models/';
 export const MODELS = {
-  boat: { url: M + 'boat.glb', len: 6.5, rotY: 0, y: -0.35 }, // 앞이 -z. 용골이 0이라 물에 0.35m 잠기게
+  boat: { url: M + 'boat.glb', len: 6.5, rotY: 0, y: -0.35, metal: 0 }, // 앞이 -z. 용골이 0이라 물에 0.35m 잠기게
   rod: { url: M + 'rod.glb', len: 2.8, rotY: 0, y: -0.45, thin: 0.55 }, // 손잡이 끝이 아래, 끝이 +y. 릴 자리를 손에 오게 0.45m 내림 → 끝이 2.35m. 트리포 낚싯대는 릴·손잡이가 길이에 비해 굵어서 옆으로만 0.55배
   fish: { url: null, rotY: 180 }, // 종류 공통 모델 (머리가 +x 쪽을 보게)
-  fishBy: Object.fromEntries(['mackerel', 'jack', 'scorpion', 'grouper', 'barracuda', 'mahi', 'skipjack', 'yellowfin', 'marlin'].map((id) => [id, { url: `${M}${id}.glb`, rotY: 180 }])), // 트리포 물고기는 머리가 -x라 돌림
+  fishBy: Object.fromEntries(['mackerel', 'jack', 'scorpion', 'grouper', 'barracuda', 'mahi', 'skipjack', 'yellowfin', 'marlin'].map((id) => [id, { url: `${M}${id}.glb`, rotY: 180, metal: 0.35 }])), // 트리포 물고기는 머리가 -x라 돌림
 };
 
 const gray = (c = 0x9aa0a6) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, flatShading: true });
@@ -18,6 +18,8 @@ const cache = new Map();
 
 // center: 가운데를 원점으로 (물고기) / 아니면 바닥을 원점으로
 function fit(obj, m, len = m.len, center = false) {
+  // 트리포 재질은 금속도가 1로 나와서 배(유리섬유)는 플라스틱처럼, 물고기는 은빛이 조금만 돌게
+  if (m.metal !== undefined) obj.traverse((o) => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.metalness = m.metal; } });
   obj.rotation.y = ((m.rotY || 0) * Math.PI) / 180;
   obj.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());

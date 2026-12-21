@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 // 해 방향: 앞(-z)에서 오른쪽으로 조금, 낮게 → 던지는 쪽 바다에 노을빛 반짝임이 깔림 (임시값)
-export const SUN = { az: 24, el: 5.5 };
+export const SUN = { az: 34, el: 5.5 };
 export const sunDir = (() => {
   const a = (SUN.az * Math.PI) / 180, e = (SUN.el * Math.PI) / 180;
   return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).normalize();
@@ -23,11 +23,11 @@ vec3 skyBase(vec3 d) {
   float az = dot(normalize(d.xz + 1e-5), normalize(uSun.xz)) * 0.5 + 0.5; // 해 쪽 1, 반대쪽 0
   vec3 zenith = mix(vec3(0.012, 0.022, 0.07), vec3(0.03, 0.04, 0.11), az);
   vec3 mid = mix(vec3(0.09, 0.05, 0.13), vec3(0.42, 0.14, 0.09), pow(az, 2.0));
-  vec3 hor = mix(vec3(0.3, 0.13, 0.17), vec3(0.95, 0.32, 0.08), pow(az, 1.6));
+  vec3 hor = mix(vec3(0.3, 0.13, 0.17), vec3(0.8, 0.27, 0.07), pow(az, 1.6));
   vec3 c = mix(hor, mid, smoothstep(0.0, 0.14, y));
   c = mix(c, zenith, smoothstep(0.08, 0.7, y));
-  c += vec3(1.1, 0.42, 0.1) * pow(s, 10.0) * 0.8; // 해 둘레 빛무리
-  c += vec3(2.2, 1.0, 0.35) * pow(s, 120.0);
+  c += vec3(1.1, 0.42, 0.1) * pow(s, 16.0) * 0.45; // 해 둘레 빛무리
+  c += vec3(1.3, 0.6, 0.2) * pow(s, 120.0);
   if (d.y < 0.0) c = mix(c, vec3(0.07, 0.04, 0.06), smoothstep(0.0, -0.25, d.y)); // 수평선 아래
   return c;
 }
@@ -49,7 +49,7 @@ vec3 skyColor(vec3 d) {
   float s = max(dot(d, uSun), 0.0);
   vec4 cl = clouds(d);
   c = mix(c, cl.rgb, cl.a);
-  c += vec3(40.0, 22.0, 9.0) * smoothstep(0.99975, 0.99988, s) * (1.0 - cl.a * 0.8); // 해 (번지게 밝게)
+  c += vec3(14.0, 7.5, 3.0) * smoothstep(0.99975, 0.99988, s) * (1.0 - cl.a * 0.8); // 해 (번지게 밝게)
   return c;
 }
 `;
